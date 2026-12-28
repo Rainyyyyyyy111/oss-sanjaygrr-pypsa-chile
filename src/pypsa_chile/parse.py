@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import math
 import re
 import unicodedata
 from collections import defaultdict
@@ -72,18 +73,23 @@ def _to_float(value, bad: _BadValues | None = None) -> float:
     if value is None or value == "":
         return 0.0
     if isinstance(value, (int, float)):
-        return float(value)
-    text = str(value).strip()
-    if text in {"-", "(en blanco)"}:
-        return 0.0
-    try:
-        return float(text.replace(",", "."))
-    except ValueError:
-        if bad is not None:
-            bad.count += 1
-            if len(bad.examples) < 5:
-                bad.examples.append(text)
-        return 0.0
+        number = float(value)
+    else:
+        text = str(value).strip()
+        if text in {"-", "(en blanco)"}:
+            return 0.0
+        try:
+            number = float(text.replace(",", "."))
+        except ValueError:
+            number = math.nan
+
+    if not math.isnan(number):
+        return number
+    if bad is not None:
+        bad.count += 1
+        if len(bad.examples) < 5:
+            bad.examples.append(str(value).strip())
+    return 0.0
 
 
 MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6,
